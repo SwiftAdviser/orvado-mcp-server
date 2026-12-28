@@ -1,144 +1,41 @@
 #!/usr/bin/env node
-import crypto from "crypto";
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-const BASE_URL = (process.env.ORVADO_BASE_URL || "https://orvado.dev/v1").replace(/\/+$/, "");
-function requireApiKey() {
-    const key = (process.env.ORVADO_API_KEY || "").trim();
-    if (!key) {
-        throw new Error("ORVADO_API_KEY environment variable is required. Get a key at https://orvado.dev/dashboard");
-    }
-    return key;
-}
-async function orvadoFetch(path, init = {}, auth = true) {
-    const headers = {
-        "Content-Type": "application/json",
-        ...init.headers,
-    };
-    if (auth) {
-        headers["Authorization"] = `Bearer ${requireApiKey()}`;
-    }
-    const resp = await fetch(`${BASE_URL}${path}`, { ...init, headers });
-    const text = await resp.text();
-    if (!resp.ok) {
-        throw new Error(`Orvado API HTTP ${resp.status}: ${text.slice(0, 400)}`);
-    }
-    return text ? JSON.parse(text) : {};
-}
-const server = new Server({ name: "orvado-mcp-server", version: "0.1.0" }, { capabilities: { tools: {} } });
-server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: [
-        {
-            name: "orvado_list_pricing",
-            description: "Fetch live public Orvado retail models and USD prices across video, image, and text modalities (no API key required).",
-            inputSchema: {
-                type: "object",
-                properties: {
-                    modality: { type: "string", enum: ["video", "image", "text", "audio"] },
-                    vendor: { type: "string", description: "Optional vendor filter (kling, bytedance, google, openai, anthropic, runway)" },
-                    q: { type: "string", description: "Optional search substring for model ID" },
-                },
-            },
-        },
-        {
-            name: "orvado_generate_video",
-            description: "Submit an AI video generation task on Orvado (Kling 4.0, MAGI-2, Seedance 2.6, Runway Gen-4.5). Failed generations are automatically refunded.",
-            inputSchema: {
-                type: "object",
-                required: ["prompt"],
-                properties: {
-                    model: { type: "string", default: "kling-4.0" },
-                    prompt: { type: "string" },
-                    duration: { type: "integer", default: 5 },
-                    resolution: { type: "string", enum: ["480p", "720p", "1080p", "4k"], default: "720p" },
-                    aspect_ratio: { type: "string", enum: ["16:9", "9:16", "1:1", "4:3"], default: "16:9" },
-                    first_frame: { type: "string", description: "Optional HTTPS image URL for image-to-video" },
-                },
-            },
-        },
-        {
-            name: "orvado_get_video_task",
-            description: "Check the status, billing state, and final MP4 result URL of an Orvado async video task.",
-            inputSchema: {
-                type: "object",
-                required: ["task_id"],
-                properties: {
-                    task_id: { type: "string", description: "Orvado video task ID (e.g. at_...)" },
-                },
-            },
-        },
-        {
-            name: "orvado_generate_image",
-            description: "Generate AI images via Orvado (GPT Image 2.6 at $0.02/1K, Nano Banana 3 at $0.025/1K, Nano Banana Pro). Failed generations are free.",
-            inputSchema: {
-                type: "object",
-                required: ["prompt"],
-                properties: {
-                    model: { type: "string", default: "gpt-image-2.6-sunburst" },
-                    prompt: { type: "string" },
-                    size: { type: "string", default: "1024x1024" },
-                    quality: { type: "string", enum: ["auto", "low", "medium", "high"], default: "auto" },
-                    n: { type: "integer", default: 1 },
-                },
-            },
-        },
-    ],
-}));
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
-    const { name, arguments: rawArgs } = request.params;
-    const args = (rawArgs ?? {});
-    if (name === "orvado_list_pricing") {
-        const params = new URLSearchParams();
-        if (typeof args.modality === "string" && args.modality)
-            params.set("modality", args.modality);
-        if (typeof args.vendor === "string" && args.vendor)
-            params.set("vendor", args.vendor);
-        if (typeof args.q === "string" && args.q)
-            params.set("q", args.q);
-        const qs = params.toString() ? `?${params.toString()}` : "";
-        const data = await orvadoFetch(`/pricing${qs}`, { method: "GET" }, false);
-        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    if (name === "orvado_generate_video") {
-        const body = {
-            model: typeof args.model === "string" && args.model ? args.model : "kling-4.0",
-            prompt: String(args.prompt ?? ""),
-            duration: typeof args.duration === "number" ? args.duration : 5,
-            resolution: typeof args.resolution === "string" ? args.resolution : "720p",
-            aspect_ratio: typeof args.aspect_ratio === "string" ? args.aspect_ratio : "16:9",
-        };
-        if (typeof args.first_frame === "string" && args.first_frame.trim()) {
-            body.first_frame = args.first_frame.trim();
+import { createOrvadoServer } from "./server.js";
+import { startHttpServer } from "./http.js";
+/**
+ * parsePortFlag reads an optional --port <number> CLI argument.
+ */
+function parsePortFlag(argv) {
+    const idx = argv.indexOf("--port");
+    if (idx !== -1 && argv[idx + 1]) {
+        const parsed = Number(argv[idx + 1]);
+        if (Number.isInteger(parsed) && parsed > 0 && parsed <= 65535) {
+            return parsed;
         }
-        const data = await orvadoFetch("/async/videos", {
-            method: "POST",
-            headers: { "Idempotency-Key": `mcp-${crypto.randomUUID()}` },
-            body: JSON.stringify(body),
-        });
-        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
     }
-    if (name === "orvado_get_video_task") {
-        const taskId = String(args.task_id ?? "").trim();
-        if (!taskId)
-            throw new Error("task_id is required");
-        const data = await orvadoFetch(`/async/videos/${encodeURIComponent(taskId)}`, { method: "GET" });
-        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
+    return undefined;
+}
+/**
+ * parseHostFlag reads an optional --host <addr> CLI argument.
+ */
+function parseHostFlag(argv) {
+    const idx = argv.indexOf("--host");
+    if (idx !== -1 && argv[idx + 1]) {
+        return argv[idx + 1];
     }
-    if (name === "orvado_generate_image") {
-        const data = await orvadoFetch("/images/generations", {
-            method: "POST",
-            body: JSON.stringify({
-                model: typeof args.model === "string" && args.model ? args.model : "gpt-image-2.6-sunburst",
-                prompt: String(args.prompt ?? ""),
-                size: typeof args.size === "string" ? args.size : "1024x1024",
-                quality: typeof args.quality === "string" ? args.quality : "auto",
-                n: typeof args.n === "number" ? args.n : 1,
-            }),
-        });
-        return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
-    }
-    throw new Error(`Unknown tool: ${name}`);
-});
-const transport = new StdioServerTransport();
-await server.connect(transport);
+    return undefined;
+}
+const args = process.argv.slice(2);
+const useHttp = args.includes("--http") ||
+    (process.env.MCP_TRANSPORT || "").toLowerCase() === "http";
+if (useHttp) {
+    await startHttpServer({
+        port: parsePortFlag(args),
+        host: parseHostFlag(args),
+    });
+}
+else {
+    const server = createOrvadoServer();
+    const transport = new StdioServerTransport();
+    await server.connect(transport);
+}
