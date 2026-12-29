@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 export const PACKAGE_NAME = "orvado-mcp-server";
-export const PACKAGE_VERSION = "0.2.1";
+export const PACKAGE_VERSION = "0.2.2";
 
 export interface OrvadoServerOptions {
   /** Optional per-request API key override (used in hosted HTTP/SSE mode). */
