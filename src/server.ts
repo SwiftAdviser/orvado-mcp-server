@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 export const PACKAGE_NAME = "orvado-mcp-server";
-export const PACKAGE_VERSION = "0.2.0";
+export const PACKAGE_VERSION = "0.2.1";
 
 export interface OrvadoServerOptions {
   /** Optional per-request API key override (used in hosted HTTP/SSE mode). */
@@ -77,7 +77,7 @@ export function createOrvadoServer(options: OrvadoServerOptions = {}): Server {
       {
         name: "orvado_generate_video",
         description:
-          "Submit an AI video generation task on Orvado (Kling 4.0, MAGI-2, Seedance 2.6, Runway Gen-4.5). Failed generations are automatically refunded.",
+          "Submit an AI video generation task on Orvado (Kling 4.0, MAGI-2, Seedance 2.6, Runway Gen-4.5). Jobs that end as failed are refunded in full.",
         inputSchema: {
           type: "object",
           required: ["prompt"],
@@ -105,7 +105,7 @@ export function createOrvadoServer(options: OrvadoServerOptions = {}): Server {
       {
         name: "orvado_generate_image",
         description:
-          "Generate AI images via Orvado (GPT Image 2.6 at $0.02/1K, Nano Banana 3 at $0.025/1K, Nano Banana Pro). Failed generations are free.",
+          "Generate AI images via Orvado (GPT Image 2.6, Nano Banana 3, Nano Banana Pro). Call orvado_list_pricing for current prices.",
         inputSchema: {
           type: "object",
           required: ["prompt"],

@@ -7,7 +7,7 @@ Supports both **local stdio** (default) and **hosted Streamable HTTP / SSE** (`/
 ## Tools
 
 - `orvado_list_pricing` — Query live public retail models and USD prices (`https://orvado.dev/v1/pricing`, no API key required).
-- `orvado_generate_video` — Submit durable async video generation jobs (`/v1/async/videos`) with automatic refunds on failures.
+- `orvado_generate_video` — Submit durable async video generation jobs (`/v1/async/videos`); jobs that end as `failed` are refunded in full.
 - `orvado_get_video_task` — Poll task status and retrieve final MP4 URLs.
 - `orvado_generate_image` — Generate 1K/2K/4K images (`/v1/images/generations`) with GPT Image 2.6 ($0.02/1K) and Nano Banana 3 ($0.025/1K).
 
@@ -18,7 +18,7 @@ Supports both **local stdio** (default) and **hosted Streamable HTTP / SSE** (`/
   "mcpServers": {
     "orvado": {
       "command": "npx",
-      "args": ["-y", "github:SwiftAdviser/orvado-mcp-server"],
+      "args": ["-y", "orvado-mcp-server"],
       "env": {
         "ORVADO_API_KEY": "td-your-orvado-key"
       }

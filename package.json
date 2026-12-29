@@ -1,6 +1,6 @@
 {
   "name": "orvado-mcp-server",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server for Orvado AI Gateway — generate AI videos (Kling 4.0, MAGI-2, Seedance 2.6, Runway Gen-4.5), images (GPT Image 2.6, Nano Banana 3), and query live USD pricing from Claude, Cursor, Windsurf, Cline, and OpenClaw.",
   "type": "module",
   "bin": {
@@ -34,7 +34,7 @@
   "homepage": "https://orvado.dev",
   "repository": {
     "type": "git",
-    "url": "https://github.com/SwiftAdviser/orvado-mcp-server.git"
+    "url": "git+https://github.com/SwiftAdviser/orvado-mcp-server.git"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
@@ -43,5 +43,11 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0"
+  },
+  "mcpName": "io.github.SwiftAdviser/orvado-mcp-server",
+  "author": {
+    "name": "Orvado",
+    "email": "founder@orvado.dev",
+    "url": "https://orvado.dev"
   }
 }
