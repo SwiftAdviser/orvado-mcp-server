@@ -3,7 +3,7 @@
   "name": "io.github.SwiftAdviser/orvado-mcp-server",
   "title": "Orvado",
   "description": "Generate AI videos and images and check live USD prices through one Orvado API key.",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "websiteUrl": "https://docs.orvado.dev/mcp",
   "repository": {
     "url": "https://github.com/SwiftAdviser/orvado-mcp-server",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "orvado-mcp-server",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "transport": {
         "type": "stdio"
       },

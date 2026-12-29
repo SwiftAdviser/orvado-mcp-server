@@ -3,7 +3,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 export const PACKAGE_NAME = "orvado-mcp-server";
-export const PACKAGE_VERSION = "0.2.2";
+export const PACKAGE_VERSION = "0.2.3";
 
 export interface OrvadoServerOptions {
   /** Optional per-request API key override (used in hosted HTTP/SSE mode). */
@@ -144,7 +144,9 @@ export function createOrvadoServer(options: OrvadoServerOptions = {}): Server {
         aspect_ratio: typeof args.aspect_ratio === "string" ? args.aspect_ratio : "16:9",
       };
       if (typeof args.first_frame === "string" && args.first_frame.trim()) {
-        body.first_frame = args.first_frame.trim();
+        body.content = [
+          { type: "image_url", image_url: { url: args.first_frame.trim() }, role: "first_frame" },
+        ];
       }
       const data = await orvadoFetch("/async/videos", {
         method: "POST",
@@ -170,6 +172,8 @@ export function createOrvadoServer(options: OrvadoServerOptions = {}): Server {
           size: typeof args.size === "string" ? args.size : "1024x1024",
           quality: typeof args.quality === "string" ? args.quality : "auto",
           n: typeof args.n === "number" ? args.n : 1,
+          // Ask for links: without this the API can return megabytes of base64.
+          response_format: "url",
         }),
       });
       return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }] };
