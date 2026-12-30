@@ -1,5 +1,7 @@
 # orvado-mcp-server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-swiftadviser-orvado-mcp-server-9ce7873e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-swiftadviser-orvado-mcp-server-9ce7873e)
+
 MCP (Model Context Protocol) server for **[Orvado](https://orvado.dev)** — generate AI videos (Kling 4.0, MAGI-2, Seedance 2.6, Runway Gen-4.5), images (GPT Image 2.6, Nano Banana 3), and query live USD pricing directly from Claude Code, Cursor, Windsurf, Cline, and OpenClaw.
 
 Supports both **local stdio** (default) and **hosted Streamable HTTP / SSE** (`/mcp`, `/sse`, `/healthz`).
